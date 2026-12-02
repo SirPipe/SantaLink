@@ -154,36 +154,86 @@
     sans-serif;
 }
 .tray-title button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   border: 0;
+  border-radius: 9px;
   background: transparent;
   color: #718078;
 }
-.notification-tray article {
-  display: flex;
-  gap: 9px;
-  padding: 10px 2px;
-  border-top: 1px solid #eee5d7;
+.tray-title small {
+  display: block;
+  margin-top: 2px;
+  color: #718078;
+  font:
+    500 9px "DM Sans",
+    sans-serif;
 }
-.notification-tray article > span {
+.tray-actions {
+  display: flex;
+  gap: 3px;
+}
+.tray-actions button:hover {
+  background: #f4ead8;
+  color: #a62d3b;
+}
+.notification-row {
+  display: flex;
+  position: relative;
+  width: 100%;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 10px 2px;
+  border: 0;
+  border-top: 1px solid #eee5d7;
+  background: transparent;
+  color: #102e25;
+  text-align: left;
+}
+.notification-row:hover {
+  background: #fff8ec;
+}
+.notification-icon {
   display: grid;
+  flex: 0 0 30px;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
   background: #f4ead8;
   color: #a62d3b;
 }
-.notification-tray b {
+.notification-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.notification-copy b {
   font:
     700 11px "DM Sans",
     sans-serif;
 }
-.notification-tray p {
-  margin: 3px 0 0;
+.notification-copy small,
+.notification-copy time {
   color: #718078;
   font:
     400 10px/1.4 "DM Sans",
     sans-serif;
+}
+.notification-copy time {
+  color: #9b8b78;
+  font-size: 8px;
+}
+.notification-row > i {
+  position: absolute;
+  top: 12px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a62d3b;
 }
 .welcome {
   margin-bottom: 26px;
@@ -964,7 +1014,9 @@
   border-radius: 50%;
   background: #e7f0e6;
   color: #18583e;
-  font: 700 11px "DM Sans", sans-serif;
+  font:
+    700 11px "DM Sans",
+    sans-serif;
   font-style: normal;
 }
 .member-manager {
@@ -987,11 +1039,15 @@
 }
 .member-manager article b {
   color: #102e25;
-  font: 700 13px "DM Sans", sans-serif;
+  font:
+    700 13px "DM Sans",
+    sans-serif;
 }
 .member-manager article small {
   color: #718078;
-  font: 500 10px "DM Sans", sans-serif;
+  font:
+    500 10px "DM Sans",
+    sans-serif;
 }
 .member-manager .remove-button {
   position: absolute;
@@ -1011,7 +1067,9 @@
   border: 0;
   background: transparent;
   color: #18583e;
-  font: 700 11px "DM Sans", sans-serif;
+  font:
+    700 11px "DM Sans",
+    sans-serif;
 }
 .participation-card .gold-button {
   margin-top: 4px;

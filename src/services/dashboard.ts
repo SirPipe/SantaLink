@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import type {
   ExchangeSummary,
   FamilySummary,
@@ -38,6 +39,25 @@ const toExchange = (row: Record<string, unknown>): ExchangeSummary => ({
   location: row.location as string | undefined,
   description: row.description as string | undefined,
   rules: row.rules as string | undefined,
+});
+const toNotification = (item: Record<string, unknown>): NotificationItem => ({
+  id: String(item.id),
+  title: String(item.title),
+  body: String(item.body),
+  createdAt: String(item.created_at),
+  readAt: item.read_at ? String(item.read_at) : undefined,
+  kind:
+    item.kind === "anonymous_message"
+      ? "message"
+      : item.kind === "draw_result"
+        ? "draw"
+        : "system",
+  exchangeId:
+    item.data &&
+    typeof item.data === "object" &&
+    typeof (item.data as Record<string, unknown>).exchangeId === "string"
+      ? String((item.data as Record<string, unknown>).exchangeId)
+      : undefined,
 });
 
 export async function loadWorkspace(): Promise<WorkspaceData> {
@@ -101,12 +121,12 @@ export async function loadWorkspace(): Promise<WorkspaceData> {
     ),
   );
   const exchangePriority: Record<ExchangeSummary["status"], number> = {
-    registration_open: 0,
-    registration_closed: 1,
-    scheduled: 2,
-    draft: 3,
-    drawing: 4,
-    drawn: 5,
+    drawn: 0,
+    drawing: 1,
+    registration_open: 2,
+    registration_closed: 3,
+    scheduled: 4,
+    draft: 5,
     completed: 6,
   };
   const exchanges = (exchangesResult.data ?? [])
@@ -175,6 +195,29 @@ export async function loadWishlist(
   };
 }
 
+export async function getRecipientWishlist(
+  exchangeId: string,
+): Promise<WishlistItem[]> {
+  const { data, error } = await client().rpc("get_my_recipient_wishlist", {
+    p_exchange_id: exchangeId,
+  });
+  if (error) throw error;
+  return (data ?? []).map((item: Record<string, unknown>) => ({
+    id: String(item.id),
+    title: String(item.title),
+    description: item.description ? String(item.description) : undefined,
+    imageUrl: item.image_path ? String(item.image_path) : undefined,
+    estimatedPrice: item.estimated_price
+      ? Number(item.estimated_price)
+      : undefined,
+    purchaseUrl: item.purchase_url ? String(item.purchase_url) : undefined,
+    size: item.size ? String(item.size) : undefined,
+    color: item.color ? String(item.color) : undefined,
+    priority: item.priority as WishlistItem["priority"],
+    isFavorite: Boolean(item.is_favorite),
+  }));
+}
+
 export async function loadNotifications(): Promise<NotificationItem[]> {
   const { data, error } = await client()
     .from("notifications")
@@ -182,19 +225,27 @@ export async function loadNotifications(): Promise<NotificationItem[]> {
     .order("created_at", { ascending: false })
     .limit(30);
   if (error) throw error;
-  return (data ?? []).map((item) => ({
-    id: item.id,
-    title: item.title,
-    body: item.body,
-    createdAt: item.created_at,
-    readAt: item.read_at ?? undefined,
-    kind:
-      item.kind === "anonymous_message"
-        ? "message"
-        : item.kind === "draw_result"
-          ? "draw"
-          : "system",
-  }));
+  return (data ?? []).map(toNotification);
+}
+
+export function subscribeToNotifications(
+  profileId: string,
+  onNotification: (item: NotificationItem) => void,
+): RealtimeChannel | null {
+  if (!supabase) return null;
+  return supabase
+    .channel(`notifications:${profileId}`, { config: { private: true } })
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: `profile_id=eq.${profileId}`,
+      },
+      (payload) => onNotification(toNotification(payload.new)),
+    )
+    .subscribe();
 }
 
 export async function getAssignment(exchangeId: string) {

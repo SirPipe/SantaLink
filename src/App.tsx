@@ -20,6 +20,8 @@ import {
   Trash2,
   UserRound,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -43,11 +45,13 @@ import {
   getFamilyRoster,
   getMyExchangeParticipation,
   getManagedFamilyMembers,
+  getRecipientWishlist,
   loadNotifications,
   loadWishlist,
   loadWorkspace,
   markNotificationRead,
   removeManagedFamilyMember,
+  subscribeToNotifications,
   type ManagedFamilyMember,
   type WorkspaceData,
 } from "./services/dashboard";
@@ -60,6 +64,7 @@ import {
 import { createFamily, createPrivateInvitation } from "./services/families";
 import { requestSecureDraw, saveWishlistItem } from "./services/exchanges";
 import { hasSupabaseConfiguration } from "./lib/env";
+import { playChristmasNotificationSound } from "./lib/notification-sound";
 import { supabase } from "./lib/supabase";
 import type {
   AnonymousMessage,
@@ -82,6 +87,15 @@ const date = new Intl.DateTimeFormat("es-MX", {
   hour: "numeric",
   minute: "2-digit",
 });
+const exchangeStatusLabel: Record<ExchangeSummary["status"], string> = {
+  draft: "Borrador",
+  registration_open: "Registro abierto",
+  registration_closed: "Registro cerrado",
+  scheduled: "Sorteo programado",
+  drawing: "Sorteo en curso",
+  drawn: "Sorteo realizado",
+  completed: "Finalizado",
+};
 
 function App() {
   if (!hasSupabaseConfiguration || !supabase) return <ConfigurationRequired />;
@@ -334,6 +348,9 @@ function Workspace() {
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(
+    () => window.localStorage.getItem("santalink:notification-sound") === "on",
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const refresh = useCallback(async () => {
@@ -372,6 +389,23 @@ function Workspace() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    if (!data) return;
+    const channel = subscribeToNotifications(
+      data.profile.id,
+      (notification) => {
+        setNotifications((items) =>
+          items.some((item) => item.id === notification.id)
+            ? items
+            : [notification, ...items],
+        );
+        if (soundEnabled) void playChristmasNotificationSound();
+      },
+    );
+    return () => {
+      void channel?.unsubscribe();
+    };
+  }, [data?.profile.id, soundEnabled]);
   if (busy && !data) return <LoadingScreen />;
   if (error && !data) return <ErrorScreen error={error} retry={refresh} />;
   if (!data)
@@ -422,15 +456,39 @@ function Workspace() {
       {showNotifications && (
         <NotificationTray
           items={notifications}
-          onRead={async (id) => {
-            await markNotificationRead(id);
+          soundEnabled={soundEnabled}
+          onSoundToggle={() => {
+            const next = !soundEnabled;
+            setSoundEnabled(next);
+            window.localStorage.setItem(
+              "santalink:notification-sound",
+              next ? "on" : "off",
+            );
+            if (next) void playChristmasNotificationSound();
+          }}
+          onRead={async (notification) => {
+            await markNotificationRead(notification.id);
             setNotifications((items) =>
               items.map((item) =>
-                item.id === id
+                item.id === notification.id
                   ? { ...item, readAt: new Date().toISOString() }
                   : item,
               ),
             );
+            if (
+              notification.exchangeId &&
+              data.exchanges.some(
+                (exchange) => exchange.id === notification.exchangeId,
+              )
+            ) {
+              const exchange = data.exchanges.find(
+                (item) => item.id === notification.exchangeId,
+              );
+              setSelectedExchangeId(notification.exchangeId);
+              setSelectedFamilyId(exchange?.familyId ?? null);
+              setTab(notification.kind === "message" ? "mensajes" : "regalo");
+            }
+            setShowNotifications(false);
           }}
           onClose={() => setShowNotifications(false)}
         />
@@ -515,7 +573,7 @@ function FamilyPicker({
           >
             {familyExchanges.map((item) => (
               <option value={item.id} key={item.id}>
-                {item.name} — {item.status.replaceAll("_", " ")}
+                {item.name} — {exchangeStatusLabel[item.status]}
               </option>
             ))}
           </select>
@@ -732,7 +790,7 @@ function ExchangeWorkspace({
     <>
       <section className="welcome">
         <p className="eyebrow">
-          <Sparkles size={14} /> {exchange.status.replaceAll("_", " ")}
+          <Sparkles size={14} /> {exchangeStatusLabel[exchange.status]}
         </p>
         <h1>
           {exchange.name}
@@ -916,11 +974,17 @@ function HomePanel({
 
 function GiftPanel({ exchange }: { exchange: ExchangeSummary }) {
   const [result, setResult] = useState<{ recipientName: string } | null>(null);
+  const [recipientWishes, setRecipientWishes] = useState<WishlistItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const reveal = async () => {
     try {
       setError(null);
-      setResult(await getAssignment(exchange.id));
+      const [assignment, wishes] = await Promise.all([
+        getAssignment(exchange.id),
+        getRecipientWishlist(exchange.id),
+      ]);
+      setResult(assignment);
+      setRecipientWishes(wishes);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -954,6 +1018,39 @@ function GiftPanel({ exchange }: { exchange: ExchangeSummary }) {
         </button>
         {error && <p className="form-error">{error}</p>}
       </section>
+      {result && (
+        <section className="detail-card recipient-wishes">
+          <p className="eyebrow">
+            <Heart size={14} /> DESEOS DE {result.recipientName.toUpperCase()}
+          </p>
+          <h2>Ideas para acertar</h2>
+          {recipientWishes.length ? (
+            <div className="wish-list">
+              {recipientWishes.map((wish) => (
+                <article className="wish-card" key={wish.id}>
+                  <div className="wish-symbol">
+                    {wish.isFavorite ? "♥" : "✦"}
+                  </div>
+                  <div>
+                    <b>{wish.title}</b>
+                    {wish.description && <p>{wish.description}</p>}
+                    <small>
+                      {wish.estimatedPrice
+                        ? money.format(wish.estimatedPrice)
+                        : "Precio por definir"}
+                      {wish.purchaseUrl && " · Enlace disponible"}
+                    </small>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="empty-copy">
+              Tu persona secreta todavía no agregó deseos.
+            </p>
+          )}
+        </section>
+      )}
     </section>
   );
 }
@@ -1458,13 +1555,6 @@ function AdminPanel({
         <br />
         <em>organiza.</em>
       </h1>
-      <section className="admin-hero">
-        <span>ESTADO ACTUAL</span>
-        <h2>{exchange.status.replaceAll("_", " ")}</h2>
-        <p>
-          <Gift size={14} /> {exchange.name}
-        </p>
-      </section>
       {error && <p className="form-error">{error}</p>}
       {notice && (
         <p className="success-note">
@@ -1581,32 +1671,52 @@ function NotificationTray({
   items,
   onRead,
   onClose,
+  soundEnabled,
+  onSoundToggle,
 }: {
   items: NotificationItem[];
-  onRead: (id: string) => Promise<void>;
+  onRead: (item: NotificationItem) => Promise<void>;
   onClose: () => void;
+  soundEnabled: boolean;
+  onSoundToggle: () => void;
 }) {
   return (
     <aside className="notification-tray">
       <div className="tray-title">
-        <b>Notificaciones</b>
-        <button onClick={onClose}>
-          <X size={16} />
-        </button>
+        <div>
+          <b>Notificaciones</b>
+          <small>{items.filter((item) => !item.readAt).length} sin leer</small>
+        </div>
+        <div className="tray-actions">
+          <button
+            type="button"
+            aria-label={soundEnabled ? "Desactivar sonido" : "Activar sonido"}
+            title={soundEnabled ? "Desactivar sonido" : "Activar sonido"}
+            onClick={onSoundToggle}
+          >
+            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+          <button type="button" aria-label="Cerrar" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
       </div>
       {items.length ? (
         items.map((item) => (
           <button
             className="notification-row"
             key={item.id}
-            onClick={() => void onRead(item.id)}
+            onClick={() => void onRead(item)}
           >
-            <Bell size={14} />
-            <span>
+            <span className="notification-icon">
+              <Bell size={16} />
+            </span>
+            <span className="notification-copy">
               <b>{item.title}</b>
               <small>{item.body}</small>
+              <time>{date.format(new Date(item.createdAt))}</time>
             </span>
-            {!item.readAt && <i />}
+            {!item.readAt && <i aria-label="No leída" />}
           </button>
         ))
       ) : (
