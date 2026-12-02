@@ -28,6 +28,12 @@ Actualizado: 1 de diciembre de 2026.
 - Pruebas de integración sobre RLS, Edge Functions, Push y WhatsApp en un proyecto aislado.
 - Revisión manual de instalación PWA en iOS, Android y escritorio, y despliegue en Vercel cuando sea autorizado.
 
+## Despliegue de pruebas
+
+- Repositorio publicado en `https://github.com/SirPipe/SantaLink` (rama `main`).
+- Proyecto Vercel creado y primer despliegue de configuración disponible en `https://santalink-snowy.vercel.app`.
+- Pendiente: autenticar Supabase CLI, crear/vincular el proyecto, aplicar migración y definir variables/secrets. La integración automática Vercel–GitHub requiere otorgar acceso de la aplicación Vercel al repositorio `SirPipe/SantaLink`.
+
 ## Decisiones y límites
 
 - Los nombres, conversaciones, sorteos y cambios de estado visibles en la interfaz actual son ficticios y no persistentes.
