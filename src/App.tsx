@@ -24,7 +24,7 @@ function App() {
   return <AuthenticatedApp />
 }
 
-function ConfigurationRequired() { return <main className="app-shell setup-screen"><div className="aurora" /><div className="brand"><span className="brand-mark"><Gift size={17}/></span><span>Santa<span>Link</span></span></div><section className="detail-card"><span className="detail-icon"><Settings2 size={22}/></span><p className="eyebrow">CONFIGURACIÓN REQUERIDA</p><h1 className="screen-title">Conecta la<br/><em>magia real.</em></h1><p>Esta instalación no incluye datos ficticios. Agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` a <code>.env.local</code>, reinicia Vite y autentícate.</p><p className="privacy-note"><ShieldCheck size={15}/> Las claves de servicio, WhatsApp y VAPID privada pertenecen únicamente a Supabase Secrets.</p></section></main> }
+function ConfigurationRequired() { return <main className="app-shell setup-screen"><div className="aurora" /><div className="brand"><span className="brand-mark"><Gift size={17}/></span><span>Santa<span>Link</span></span></div><section className="detail-card"><span className="detail-icon"><Settings2 size={22}/></span><p className="eyebrow">CONFIGURACIÓN REQUERIDA</p><h1 className="screen-title">Conecta la<br/><em>magia real.</em></h1><p>Esta instalación no incluye datos ficticios. Agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` a <code>.env.local</code>, reinicia Vite y autentícate.</p><p className="privacy-note"><ShieldCheck size={15}/> Las claves de servicio, WhatsApp y VAPID privada pertenecen únicamente a Supabase Secrets.</p></section></main> }
 
 function AuthenticatedApp() {
   const [session, setSession] = useState<Session | null>(null); const [loading, setLoading] = useState(true)

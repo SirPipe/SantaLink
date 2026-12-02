@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { WishlistItem } from '../types/domain'
 import { wishSchema } from '../validations'
 
-const requireClient = () => { if (!supabase) throw new Error('Supabase no está configurado. Estás viendo datos de demostración.') ; return supabase }
+const requireClient = () => { if (!supabase) throw new Error('Supabase no está configurado.') ; return supabase }
 
 export async function requestSecureDraw(exchangeId: string) {
   const client = requireClient()

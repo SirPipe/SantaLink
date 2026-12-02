@@ -19,17 +19,16 @@ Deno.serve(async (request) => {
     const service = adminClient()
     const { data: members, error: membersError } = await service.from('exchange_members').select('profile_id').eq('exchange_id', exchangeId).not('confirmed_at', 'is', null).is('opted_out_at', null)
     if (membersError) throw membersError
-    const rows = (members ?? []).flatMap(({ profile_id }) => {
+    const notifications = (members ?? []).map(({ profile_id }) => {
       const notificationId = crypto.randomUUID()
-      return [
-        { id: notificationId, profile_id, kind: 'draw_result', title: 'Tu misión navideña está lista', body: 'Entra a SantaLink para descubrirla.', data: { exchangeId } },
-        { notification_id: notificationId, profile_id, channel: 'internal', idempotency_key: `draw:${exchangeId}:${profile_id}:internal`, payload: { exchangeId } },
-        { notification_id: notificationId, profile_id, channel: 'push', idempotency_key: `draw:${exchangeId}:${profile_id}:push`, payload: { exchangeId } },
-        { notification_id: notificationId, profile_id, channel: Deno.env.get('WHATSAPP_ACCESS_TOKEN') ? 'whatsapp' : 'simulated', idempotency_key: `draw:${exchangeId}:${profile_id}:message`, payload: { exchangeId } },
-      ]
+      return { id: notificationId, profile_id, kind: 'draw_result', title: 'Tu misión navideña está lista', body: 'Entra a SantaLink para descubrirla.', data: { exchangeId } }
     })
-    const notifications = rows.filter((_, index) => index % 4 === 0)
-    const jobs = rows.filter((_, index) => index % 4 !== 0)
+    const jobs = notifications.flatMap(({ id: notification_id, profile_id }) => {
+      const output = [{ notification_id, profile_id, channel: 'internal', idempotency_key: `draw:${exchangeId}:${profile_id}:internal`, payload: { exchangeId } }]
+      if (Deno.env.get('VAPID_PUBLIC_KEY') && Deno.env.get('VAPID_PRIVATE_KEY')) output.push({ notification_id, profile_id, channel: 'push', idempotency_key: `draw:${exchangeId}:${profile_id}:push`, payload: { exchangeId } })
+      if (Deno.env.get('WHATSAPP_ACCESS_TOKEN')) output.push({ notification_id, profile_id, channel: 'whatsapp', idempotency_key: `draw:${exchangeId}:${profile_id}:whatsapp`, payload: { exchangeId } })
+      return output
+    })
     const notificationResult = await service.from('notifications').insert(notifications)
     if (notificationResult.error) throw notificationResult.error
     const jobResult = await service.from('notification_jobs').insert(jobs)

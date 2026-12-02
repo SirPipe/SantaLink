@@ -2,7 +2,7 @@ import { corsHeaders, json } from '../_shared/cors.ts'
 import { adminClient } from '../_shared/client.ts'
 import webpush from 'npm:web-push@3.6.7'
 
-type Job = { id: string; notification_id: string | null; profile_id: string; channel: 'internal' | 'push' | 'whatsapp' | 'simulated'; attempts: number; payload: Record<string, unknown> }
+type Job = { id: string; notification_id: string | null; profile_id: string; channel: 'internal' | 'push' | 'whatsapp'; attempts: number; payload: Record<string, unknown> }
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -28,8 +28,7 @@ Deno.serve(async (request) => {
           if (!response.ok) throw new Error(`WhatsApp respondió ${response.status}`)
         }
       }
-      // simulated exists solely to make local flows testable; it never sends externally.
-      await service.from('notification_jobs').update({ status: 'delivered', delivered_at: new Date().toISOString(), provider_message_id: job.channel === 'simulated' ? `simulated_${job.id}` : null, last_error: null }).eq('id', job.id)
+      await service.from('notification_jobs').update({ status: 'delivered', delivered_at: new Date().toISOString(), provider_message_id: null, last_error: null }).eq('id', job.id)
       delivered++
     } catch (error) {
       const retryAt = new Date(Date.now() + Math.min(60 * 60_000, 2 ** job.attempts * 60_000)).toISOString()

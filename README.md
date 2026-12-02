@@ -2,9 +2,9 @@
 
 > La distancia no rompe la tradición.
 
-SantaLink es una PWA para organizar intercambios de regalos secretos entre familias. Incluye una experiencia visual usable con datos ficticios, esquema Supabase con RLS, Edge Functions y una cola de notificaciones preparada para su configuración.
+SantaLink es una PWA para organizar intercambios de regalos secretos entre familias. Usa Supabase para datos y acceso real; no incluye datos ficticios en tiempo de ejecución.
 
-La app inicia en **modo DEMO** si faltan las variables `VITE_SUPABASE_*`. La demo nunca guarda datos, realiza sorteos reales, ni contacta a terceros.
+La app muestra una pantalla de configuración si faltan las variables `VITE_SUPABASE_*`, para evitar operar con información simulada.
 
 ## Desarrollo local
 
@@ -24,7 +24,7 @@ npm.cmd run build
 
 ## Estructura
 
-- `src/`: interfaz React, validaciones Zod, servicios cliente, datos demo y pruebas unitarias.
+- `src/`: interfaz React, validaciones Zod, servicios cliente y pruebas unitarias.
 - `supabase/migrations/`: modelo PostgreSQL, RLS, RPCs y políticas de Storage/Realtime.
 - `supabase/functions/`: sorteo, invitaciones, chat anónimo y procesador de cola.
 - `docs/`: guía de despliegue, modelo de seguridad y plan de pruebas.
