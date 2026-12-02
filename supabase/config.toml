@@ -1,0 +1,16 @@
+project_id = "santalink"
+
+[functions.draw-exchange]
+verify_jwt = true
+
+[functions.accept-invitation]
+verify_jwt = true
+
+[functions.create-invitation]
+verify_jwt = true
+
+[functions.send-anonymous-message]
+verify_jwt = true
+
+[functions.process-notification-queue]
+verify_jwt = false

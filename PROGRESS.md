@@ -1,0 +1,35 @@
+# Progreso de SantaLink
+
+Actualizado: 1 de diciembre de 2026.
+
+## Entregado en el repositorio
+
+- Interfaz PWA mobile-first con navegación participante, administración demo, deseos, chat ficticio, notificaciones internas y soporte a movimiento reducido.
+- Manifest, Workbox, actualización controlada, iconos PNG 64/192/512, maskable y Apple Touch Icon.
+- Cliente Supabase encapsulado, servicios de Auth, familias, intercambios, deseos, chat y Push; con fallback demo claramente señalado.
+- Migración PostgreSQL normalizada para todos los dominios solicitados, índices, checks, triggers, Storage privado, RLS y RPCs.
+- Sorteo en PostgreSQL bajo bloqueo de fila/advisory lock, aleatoriedad basada en `pgcrypto`, unicidad y restricciones; sin acceso directo a asignaciones.
+- Edge Functions para aceptar/crear invitaciones, iniciar sorteo, emitir chat seguro y procesar cola de avisos con idempotencia/reintentos.
+- Proveedor simulado local y rutas preparadas para WhatsApp Cloud API/Web Push.
+- Pruebas unitarias de sorteos y validaciones de entradas.
+
+## Verificaciones ejecutadas localmente
+
+- `npm.cmd run build` ✓
+- `npm.cmd test` ✓ — 9 pruebas en 2 archivos.
+- `npm.cmd run lint` ✓
+- `npm.cmd audit --omit=dev --audit-level=high` ✓ — 0 vulnerabilidades de producción.
+- `npm.cmd audit` reporta 4 vulnerabilidades moderadas transitivas en herramientas de build (`workbox-build`/`glob`); la corrección automática propone un cambio incompatible de `vite-plugin-pwa`, por lo que no se aplicó sin revisión.
+
+## Pendiente exclusivamente de configuración externa
+
+- Crear/vincular proyecto Supabase y ejecutar la migración.
+- Configurar secretos de Edge Functions, proveedor WhatsApp, VAPID y programador de la cola.
+- Pruebas de integración sobre RLS, Edge Functions, Push y WhatsApp en un proyecto aislado.
+- Revisión manual de instalación PWA en iOS, Android y escritorio, y despliegue en Vercel cuando sea autorizado.
+
+## Decisiones y límites
+
+- Los nombres, conversaciones, sorteos y cambios de estado visibles en la interfaz actual son ficticios y no persistentes.
+- La app no tiene credenciales ni un backend remoto en esta copia; por ello no es honesto marcar como ejecutadas las pruebas de Supabase/WhatsApp.
+- No se cachean API responses o datos privados en el Service Worker. El app shell puede abrir sin red, pero las acciones de red se bloquean hasta reconectar.

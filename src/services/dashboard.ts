@@ -1,0 +1,64 @@
+import { supabase } from '../lib/supabase'
+import type { ExchangeSummary, FamilySummary, NotificationItem, WishlistItem } from '../types/domain'
+
+type Profile = { id: string; display_name: string; avatar_path: string | null; notification_consent: boolean }
+type Membership = { family_id: string; role: 'admin' | 'participant' }
+export type WorkspaceData = { profile: Profile; families: FamilySummary[]; memberships: Membership[]; exchanges: ExchangeSummary[] }
+
+const client = () => { if (!supabase) throw new Error('Supabase no está configurado.') ; return supabase }
+const toExchange = (row: Record<string, unknown>): ExchangeSummary => ({ id: String(row.id), familyId: String(row.family_id), name: String(row.name), status: row.status as ExchangeSummary['status'], timezone: String(row.timezone), drawAt: String(row.draw_at ?? ''), deliveryAt: String(row.delivery_at), registrationDeadline: String(row.registration_deadline), budgetMin: Number(row.budget_min), budgetMax: Number(row.budget_max), location: row.location as string | undefined, description: row.description as string | undefined, rules: row.rules as string | undefined })
+
+export async function loadWorkspace(): Promise<WorkspaceData> {
+  const active = client(); const { data: identity } = await active.auth.getUser(); if (!identity.user) throw new Error('Sesión requerida.')
+  const [profileResult, familiesResult, membershipsResult, exchangesResult] = await Promise.all([
+    active.from('profiles').select('id,display_name,avatar_path,notification_consent').eq('id', identity.user.id).single(),
+    active.from('families').select('id,name,photo_path'),
+    active.from('family_members').select('family_id,role').eq('profile_id', identity.user.id),
+    active.from('exchanges').select('*').order('delivery_at', { ascending: true }),
+  ])
+  for (const result of [profileResult, familiesResult, membershipsResult, exchangesResult]) if (result.error) throw result.error
+  if (!profileResult.data) throw new Error('No se encontró el perfil asociado a la sesión.')
+  const memberCounts = new Map<string, number>()
+  // Count is intentionally not exposed as a direct cross-member query to participants.
+  const families = (familiesResult.data ?? []).map((family) => ({ id: family.id, name: family.name, photoUrl: family.photo_path ?? undefined, memberCount: 0 }))
+  for (const family of families) memberCounts.set(family.id, 0)
+  return { profile: profileResult.data, families, memberships: membershipsResult.data ?? [], exchanges: (exchangesResult.data ?? []).map(toExchange) }
+}
+
+export async function loadWishlist(exchangeId: string): Promise<{ wishlistId: string; items: WishlistItem[] }> {
+  const active = client(); const { data: identity } = await active.auth.getUser(); if (!identity.user) throw new Error('Sesión requerida.')
+  const { data: list, error: listError } = await active.from('wishlists').select('id').eq('exchange_id', exchangeId).eq('profile_id', identity.user.id).single()
+  if (listError) throw listError
+  const { data, error } = await active.from('wishlist_items').select('*').eq('wishlist_id', list.id).order('is_favorite', { ascending: false }).order('created_at', { ascending: false })
+  if (error) throw error
+  return { wishlistId: list.id, items: (data ?? []).map((item) => ({ id: item.id, title: item.title, description: item.description ?? undefined, imageUrl: item.image_path ?? undefined, estimatedPrice: item.estimated_price ? Number(item.estimated_price) : undefined, purchaseUrl: item.purchase_url ?? undefined, size: item.size ?? undefined, color: item.color ?? undefined, priority: item.priority, isFavorite: item.is_favorite })) }
+}
+
+export async function loadNotifications(): Promise<NotificationItem[]> {
+  const { data, error } = await client().from('notifications').select('*').order('created_at', { ascending: false }).limit(30)
+  if (error) throw error
+  return (data ?? []).map((item) => ({ id: item.id, title: item.title, body: item.body, createdAt: item.created_at, readAt: item.read_at ?? undefined, kind: item.kind === 'anonymous_message' ? 'message' : item.kind === 'draw_result' ? 'draw' : 'system' }))
+}
+
+export async function getAssignment(exchangeId: string) {
+  const { data, error } = await client().rpc('get_my_assignment', { p_exchange_id: exchangeId })
+  if (error) throw error
+  return data as { recipientName: string; revealedAt: string | null }
+}
+
+export async function getAnonymousThread(exchangeId: string) {
+  const { data, error } = await client().rpc('get_my_anonymous_threads', { p_exchange_id: exchangeId })
+  if (error) throw error
+  return (data ?? [])[0] as { id: string; unread_count: number; last_message_at: string | null } | undefined
+}
+
+export async function markNotificationRead(notificationId: string) {
+  const { error } = await client().from('notifications').update({ read_at: new Date().toISOString() }).eq('id', notificationId)
+  if (error) throw error
+}
+
+export async function getFamilyRoster(familyId: string) {
+  const { data, error } = await client().rpc('get_family_roster', { p_family_id: familyId })
+  if (error) throw error
+  return data as { display_name: string; avatar_path: string | null }[]
+}
