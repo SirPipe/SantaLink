@@ -25,7 +25,14 @@ export async function createParticipantSession() {
 export async function acceptInvitation(token: string, input: { displayName: string; phone: string; notificationConsent: boolean }) {
   const parsed = invitationSchema.parse(input)
   const { data, error } = await client().functions.invoke('accept-invitation', { body: { token, ...parsed } })
-  if (error) throw error
+  if (error) {
+    const response = error.context
+    if (response instanceof Response) {
+      const payload = await response.clone().json().catch(() => null) as { error?: unknown } | null
+      if (typeof payload?.error === 'string') throw new Error(payload.error)
+    }
+    throw error
+  }
   return data as { familyId: string }
 }
 
