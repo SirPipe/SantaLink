@@ -4,9 +4,8 @@ const client = () => { if (!supabase) throw new Error('Supabase no está configu
 
 export async function createFamily(name: string) {
   const active = client(); const { data: current } = await active.auth.getUser(); if (!current.user) throw new Error('Sesión requerida.')
-  const { data, error } = await active.from('families').insert({ name: name.trim(), owner_id: current.user.id }).select('id,name').single()
+  const { error } = await active.from('families').insert({ name: name.trim(), owner_id: current.user.id })
   if (error) throw error
-  return data
 }
 
 export async function createPrivateInvitation(familyId: string, expiresAt: Date) {
