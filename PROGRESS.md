@@ -41,3 +41,11 @@ Actualizado: 1 de diciembre de 2026.
 - Los nombres, conversaciones, sorteos y cambios de estado visibles en la interfaz actual son ficticios y no persistentes.
 - La app no tiene credenciales ni un backend remoto en esta copia; por ello no es honesto marcar como ejecutadas las pruebas de Supabase/WhatsApp.
 - No se cachean API responses o datos privados en el Service Worker. El app shell puede abrir sin red, pero las acciones de red se bloquean hasta reconectar.
+
+## Corrección aplicada el 2 de diciembre de 2026
+
+- Se eliminó la condición de carrera en la aceptación de invitaciones: la pantalla de invitación permanece activa mientras Supabase crea la sesión anónima y la función de servidor confirma la membresía. Después se recarga `/`, por lo que la persona entra a la familia invitante y nunca al alta de una familia nueva.
+- La vista de una familia sin intercambio ya muestra sus integrantes. Cuando el administrador cree o abra un intercambio, cada integrante puede usar su lista de deseos y el chat anónimo se habilita tras el sorteo.
+- Se añadió la administración de integrantes en la pestaña `Gestionar`: consulta de miembros, refresco y baja de participantes. La persona propietaria no se puede eliminar y tampoco se permiten bajas cuando una persona está vinculada a un sorteo iniciado o finalizado.
+- Se aplicó la migración remota `202612020003_family_member_management.sql` en Supabase. Las operaciones usan RPC con `security definer`, verifican que quien llama sea administrador de la familia y registran la baja sin almacenar resultados secretos.
+- Verificado después del cambio: `npm.cmd run build` correcto; `npm.cmd test -- --run` correcto (9 pruebas en 2 archivos); `npm.cmd run lint` correcto con 3 advertencias no bloqueantes de React sobre actualizaciones de estado en efectos.

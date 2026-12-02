@@ -62,3 +62,15 @@ export async function getFamilyRoster(familyId: string) {
   if (error) throw error
   return data as { display_name: string; avatar_path: string | null }[]
 }
+
+export type ManagedFamilyMember = { profile_id: string; display_name: string; avatar_path: string | null; role: 'admin' | 'participant'; joined_at: string }
+export async function getManagedFamilyMembers(familyId: string): Promise<ManagedFamilyMember[]> {
+  const { data, error } = await client().rpc('get_family_management_members', { p_family_id: familyId })
+  if (error) throw error
+  return data ?? []
+}
+
+export async function removeManagedFamilyMember(familyId: string, profileId: string) {
+  const { error } = await client().rpc('remove_family_member', { p_family_id: familyId, p_profile_id: profileId })
+  if (error) throw error
+}
