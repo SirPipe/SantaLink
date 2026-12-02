@@ -32,7 +32,9 @@ Actualizado: 1 de diciembre de 2026.
 
 - Repositorio publicado en `https://github.com/SirPipe/SantaLink` (rama `main`).
 - Proyecto Vercel creado y primer despliegue de configuración disponible en `https://santalink-snowy.vercel.app`.
-- Pendiente: autenticar Supabase CLI, crear/vincular el proyecto, aplicar migración y definir variables/secrets. La integración automática Vercel–GitHub requiere otorgar acceso de la aplicación Vercel al repositorio `SirPipe/SantaLink`.
+- Proyecto Supabase `tsgbycdjeykcokdkqbav` vinculado: migración aplicada, políticas RLS creadas y cinco Edge Functions desplegadas.
+- Vercel recibe `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_APP_URL`; el frontend fue redeplegado.
+- Pendiente: habilitar Anonymous Sign-Ins, URLs de redirección y canales Realtime privados en la consola de Supabase. La integración automática Vercel–GitHub requiere otorgar acceso de la aplicación Vercel al repositorio `SirPipe/SantaLink`.
 
 ## Decisiones y límites
 

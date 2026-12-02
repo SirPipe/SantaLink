@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/invitacion/:path*",
+      "destination": "/index.html"
+    }
+  ]
+}
