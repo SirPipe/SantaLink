@@ -32,7 +32,7 @@ npm.cmd run build
 ## Configurar Supabase
 
 1. Crea un proyecto de Supabase y activa Anonymous Sign-Ins si usarás el alta de participante sin correo.
-2. Copia **Project URL** y **anon key** a `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env.local`.
+2. Copia **Project URL** y la **publishable key** a `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env.local`.
 3. Instala Supabase CLI, vincula el proyecto y aplica la migración/funciones con las instrucciones de [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 4. Define los secretos de servidor mediante `supabase secrets set`; `SUPABASE_SERVICE_ROLE_KEY` nunca pertenece al navegador.
 5. Antes de producción, prueba RLS con al menos dos familias independientes y roles de administrador/participante.

@@ -36,6 +36,6 @@ Sin estos secretos, la cola usa canal `simulated`: se marca como simulación y n
 ## Vercel
 
 1. Importa el repositorio, usa `npm run build` y directorio `dist`.
-2. Define sólo `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de build. Son públicas por diseño de Supabase, protegidas por RLS.
+2. Define sólo `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` como variables de build. Son públicas por diseño de Supabase, protegidas por RLS.
 3. Nunca copies `SUPABASE_SERVICE_ROLE_KEY`, secretos de WhatsApp, VAPID privada ni `CRON_SECRET` al cliente o al repositorio.
 4. Configura `VITE_APP_URL` y `APP_ORIGIN` con el dominio final, y verifica instalación PWA, cierre de sesión y modo offline.

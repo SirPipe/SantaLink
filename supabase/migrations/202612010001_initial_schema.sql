@@ -277,7 +277,6 @@ revoke all on function public.claim_notification_jobs(integer) from public;
 grant execute on function public.claim_notification_jobs(integer) to service_role;
 
 -- Private Realtime Broadcast: only an event id/timestamp is broadcast. Message bodies are read through the sanitized RPC.
-alter table realtime.messages enable row level security;
 create policy anonymous_broadcast_receive on realtime.messages for select to authenticated using (
   realtime.messages.extension = 'broadcast' and split_part(realtime.topic(), ':', 1) = 'anonymous' and exists (
     select 1 from public.anonymous_threads t where t.id::text = split_part(realtime.topic(), ':', 2) and (t.giver_id = auth.uid() or t.receiver_id = auth.uid())
