@@ -648,6 +648,9 @@ function EmptyExchange({
         </div>
       </section>
       {isAdmin && (
+        <FamilyMembersManager familyId={familyId} familyName="esta familia" />
+      )}
+      {isAdmin && (
         <>
           <button className="gold-button" onClick={() => setOpen(true)}>
             <Plus size={16} /> Crear intercambio
@@ -1154,6 +1157,109 @@ function ProfilePanel({ name }: { name: string }) {
       >
         <LogOut size={16} /> Cerrar sesión
       </button>
+    </section>
+  );
+}
+
+function FamilyMembersManager({
+  familyId,
+  familyName,
+}: {
+  familyId: string;
+  familyName: string;
+}) {
+  const [members, setMembers] = useState<ManagedFamilyMember[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const refreshMembers = useCallback(async () => {
+    try {
+      setError(null);
+      setMembers(await getManagedFamilyMembers(familyId));
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "No se pudieron cargar integrantes.",
+      );
+    }
+  }, [familyId]);
+  useEffect(() => {
+    void refreshMembers();
+  }, [refreshMembers]);
+  const createInvite = async () => {
+    try {
+      const result = await createPrivateInvitation(
+        familyId,
+        new Date(Date.now() + 14 * 86_400_000),
+      );
+      await navigator.clipboard.writeText(result.url);
+      setNotice("Enlace privado copiado. Expira en 14 dias.");
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "No se pudo crear la invitacion.",
+      );
+    }
+  };
+  const remove = async (member: ManagedFamilyMember) => {
+    if (!window.confirm(`Eliminar a ${member.display_name} de ${familyName}?`))
+      return;
+    try {
+      await removeManagedFamilyMember(familyId, member.profile_id);
+      setNotice(`${member.display_name} fue eliminado de la familia.`);
+      await refreshMembers();
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "No se pudo eliminar integrante.",
+      );
+    }
+  };
+  return (
+    <section className="member-manager">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">ADMINISTRAR INTEGRANTES</p>
+          <h2>{members.length} registrados</h2>
+        </div>
+        <button onClick={() => void refreshMembers()}>Actualizar</button>
+      </div>
+      <button className="text-button" onClick={() => void createInvite()}>
+        <QrCode size={16} /> Crear invitacion privada
+      </button>
+      {error && <p className="form-error">{error}</p>}
+      {notice && (
+        <p className="success-note">
+          <Check size={15} />
+          {notice}
+        </p>
+      )}
+      {members.map((member) => (
+        <article key={member.profile_id}>
+          <div className="member-avatar">
+            {member.display_name.charAt(0).toUpperCase()}
+          </div>
+          <span>
+            <b>{member.display_name}</b>
+            <small>
+              {member.role === "admin"
+                ? "Administrador propietario"
+                : "Participante"}
+            </small>
+          </span>
+          {member.role !== "admin" && (
+            <button
+              className="remove-button"
+              aria-label={`Eliminar a ${member.display_name}`}
+              onClick={() => void remove(member)}
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
+        </article>
+      ))}
     </section>
   );
 }
