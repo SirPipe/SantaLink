@@ -44,28 +44,38 @@ export async function loadWorkspace(): Promise<WorkspaceData> {
   const active = client();
   const { data: identity } = await active.auth.getUser();
   if (!identity.user) throw new Error("Sesión requerida.");
-  const [profileResult, familiesResult, membershipsResult, exchangesResult] =
-    await Promise.all([
-      active
-        .from("profiles")
-        .select("id,display_name,avatar_path,notification_consent")
-        .eq("id", identity.user.id)
-        .single(),
-      active.from("families").select("id,name,photo_path"),
-      active
-        .from("family_members")
-        .select("family_id,role")
-        .eq("profile_id", identity.user.id),
-      active
-        .from("exchanges")
-        .select("*")
-        .order("delivery_at", { ascending: true }),
-    ]);
+  const [
+    profileResult,
+    familiesResult,
+    membershipsResult,
+    exchangesResult,
+    exchangeMembershipsResult,
+  ] = await Promise.all([
+    active
+      .from("profiles")
+      .select("id,display_name,avatar_path,notification_consent")
+      .eq("id", identity.user.id)
+      .single(),
+    active.from("families").select("id,name,photo_path"),
+    active
+      .from("family_members")
+      .select("family_id,role")
+      .eq("profile_id", identity.user.id),
+    active
+      .from("exchanges")
+      .select("*")
+      .order("delivery_at", { ascending: true }),
+    active
+      .from("exchange_members")
+      .select("exchange_id")
+      .eq("profile_id", identity.user.id),
+  ]);
   for (const result of [
     profileResult,
     familiesResult,
     membershipsResult,
     exchangesResult,
+    exchangeMembershipsResult,
   ])
     if (result.error) throw result.error;
   if (!profileResult.data)
@@ -79,11 +89,44 @@ export async function loadWorkspace(): Promise<WorkspaceData> {
     memberCount: 0,
   }));
   for (const family of families) memberCounts.set(family.id, 0);
+  const memberships = membershipsResult.data ?? [];
+  const adminFamilyIds = new Set(
+    memberships
+      .filter((membership) => membership.role === "admin")
+      .map((membership) => membership.family_id),
+  );
+  const joinedExchangeIds = new Set(
+    (exchangeMembershipsResult.data ?? []).map((membership) =>
+      String(membership.exchange_id),
+    ),
+  );
+  const exchangePriority: Record<ExchangeSummary["status"], number> = {
+    registration_open: 0,
+    registration_closed: 1,
+    scheduled: 2,
+    draft: 3,
+    drawing: 4,
+    drawn: 5,
+    completed: 6,
+  };
+  const exchanges = (exchangesResult.data ?? [])
+    .map(toExchange)
+    .filter(
+      (exchange) =>
+        adminFamilyIds.has(exchange.familyId) ||
+        joinedExchangeIds.has(exchange.id),
+    )
+    .sort(
+      (left, right) =>
+        exchangePriority[left.status] - exchangePriority[right.status] ||
+        new Date(right.registrationDeadline).valueOf() -
+          new Date(left.registrationDeadline).valueOf(),
+    );
   return {
     profile: profileResult.data,
     families,
-    memberships: membershipsResult.data ?? [],
-    exchanges: (exchangesResult.data ?? []).map(toExchange),
+    memberships,
+    exchanges,
   };
 }
 

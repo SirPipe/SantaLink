@@ -5,6 +5,7 @@ const client = () => {
   if (!supabase) throw new Error("Supabase no está configurado.");
   return supabase;
 };
+const localDateTimeToIso = (value: string) => new Date(value).toISOString();
 export async function createExchange(familyId: string, input: unknown) {
   const value = exchangeSchema.parse(input);
   const { data, error } = await client()
@@ -15,9 +16,9 @@ export async function createExchange(familyId: string, input: unknown) {
       budget_min: value.budgetMin,
       budget_max: value.budgetMax,
       timezone: value.timezone,
-      draw_at: value.drawAt,
-      delivery_at: value.deliveryAt,
-      registration_deadline: value.registrationDeadline,
+      draw_at: localDateTimeToIso(value.drawAt),
+      delivery_at: localDateTimeToIso(value.deliveryAt),
+      registration_deadline: localDateTimeToIso(value.registrationDeadline),
     })
     .select("id")
     .single();
@@ -56,6 +57,17 @@ export async function setExchangeStatus(
     );
     if (syncError) throw syncError;
   }
+}
+export async function extendRegistrationDeadline(exchangeId: string) {
+  const { error } = await client()
+    .from("exchanges")
+    .update({
+      registration_deadline: new Date(
+        Date.now() + 24 * 60 * 60 * 1000,
+      ).toISOString(),
+    })
+    .eq("id", exchangeId);
+  if (error) throw error;
 }
 export async function confirmExchangeParticipation(exchangeId: string) {
   const { error } = await client().rpc("confirm_exchange_participation", {

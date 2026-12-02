@@ -54,6 +54,7 @@ import {
 import {
   confirmExchangeParticipation,
   createExchange,
+  extendRegistrationDeadline,
   setExchangeStatus,
 } from "./services/exchange-admin";
 import { createFamily, createPrivateInvitation } from "./services/families";
@@ -514,7 +515,7 @@ function FamilyPicker({
           >
             {familyExchanges.map((item) => (
               <option value={item.id} key={item.id}>
-                {item.name}
+                {item.name} — {item.status.replaceAll("_", " ")}
               </option>
             ))}
           </select>
@@ -1400,6 +1401,22 @@ function AdminPanel({
       setPending(false);
     }
   };
+  const extendRegistration = async () => {
+    setPending(true);
+    try {
+      await extendRegistrationDeadline(exchange.id);
+      await onRefresh();
+      setNotice("Registro extendido por 24 horas.");
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "No se pudo extender el registro.",
+      );
+    } finally {
+      setPending(false);
+    }
+  };
   const draw = async () => {
     setPending(true);
     try {
@@ -1485,6 +1502,20 @@ function AdminPanel({
           </span>
           <ChevronRight size={18} />
         </button>
+        {exchange.status === "registration_open" &&
+          new Date(exchange.registrationDeadline).valueOf() <= Date.now() && (
+            <button
+              disabled={pending}
+              onClick={() => void extendRegistration()}
+            >
+              <Users size={19} />
+              <span>
+                <b>Extender registro 24 horas</b>
+                <small>Permite confirmar a integrantes ya inscritos</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
+          )}
         <button disabled={pending} onClick={() => void status("scheduled")}>
           <Gift size={19} />
           <span>
