@@ -41,6 +41,7 @@ import {
   getAnonymousThread,
   getAssignment,
   getFamilyRoster,
+  getMyExchangeParticipation,
   getManagedFamilyMembers,
   loadNotifications,
   loadWishlist,
@@ -50,7 +51,11 @@ import {
   type ManagedFamilyMember,
   type WorkspaceData,
 } from "./services/dashboard";
-import { createExchange, setExchangeStatus } from "./services/exchange-admin";
+import {
+  confirmExchangeParticipation,
+  createExchange,
+  setExchangeStatus,
+} from "./services/exchange-admin";
 import { createFamily, createPrivateInvitation } from "./services/families";
 import { requestSecureDraw, saveWishlistItem } from "./services/exchanges";
 import { hasSupabaseConfiguration } from "./lib/env";
@@ -778,11 +783,46 @@ function HomePanel({
   const [roster, setRoster] = useState<
     { display_name: string; avatar_path: string | null }[]
   >([]);
+  const [participation, setParticipation] = useState<{
+    joined: boolean;
+    confirmed: boolean;
+  } | null>(null);
+  const [participationError, setParticipationError] = useState<string | null>(
+    null,
+  );
+  const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     void getFamilyRoster(familyId)
       .then(setRoster)
       .catch(() => setRoster([]));
   }, [familyId]);
+  useEffect(() => {
+    void getMyExchangeParticipation(exchange.id)
+      .then(setParticipation)
+      .catch((reason) =>
+        setParticipationError(
+          reason instanceof Error
+            ? reason.message
+            : "No se pudo consultar tu participacion.",
+        ),
+      );
+  }, [exchange.id]);
+  const confirmParticipation = async () => {
+    setConfirming(true);
+    setParticipationError(null);
+    try {
+      await confirmExchangeParticipation(exchange.id);
+      setParticipation({ joined: true, confirmed: true });
+    } catch (reason) {
+      setParticipationError(
+        reason instanceof Error
+          ? reason.message
+          : "No se pudo confirmar tu participacion.",
+      );
+    } finally {
+      setConfirming(false);
+    }
+  };
   return (
     <>
       <section className="event-card">
@@ -821,6 +861,40 @@ function HomePanel({
           </p>
         )}
       </section>
+      {exchange.status === "registration_open" && (
+        <section className="detail-card participation-card">
+          <p className="eyebrow">
+            <Check size={14} /> PARTICIPACION
+          </p>
+          <h2>
+            {participation?.confirmed
+              ? "Participacion confirmada"
+              : participation?.joined
+                ? "Confirma que participas"
+                : "Esperando tu registro"}
+          </h2>
+          <p>
+            {participation?.confirmed
+              ? "Ya formas parte del sorteo. Puedes seguir actualizando tus deseos."
+              : participation?.joined
+                ? "Confirma para que el administrador pueda iniciar el sorteo."
+                : "Actualiza la pagina despues de que el administrador abra el registro."}
+          </p>
+          {participation?.joined && !participation.confirmed && (
+            <button
+              className="gold-button"
+              disabled={confirming}
+              onClick={() => void confirmParticipation()}
+            >
+              <Check size={16} />
+              {confirming ? "Confirmando..." : "Confirmar participacion"}
+            </button>
+          )}
+          {participationError && (
+            <p className="form-error">{participationError}</p>
+          )}
+        </section>
+      )}
       <section className="detail-card">
         <p className="eyebrow">
           <Users size={14} /> INTEGRANTES
